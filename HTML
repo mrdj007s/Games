@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Block Blitz</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a1a;
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+  h1 {
+    font-size: 2rem;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #f0f, #0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  #subtitle { font-size: .75rem; color: #888; letter-spacing: 3px; margin-bottom: 12px; }
+  #arena {
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+  }
+  .player-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .player-label {
+    font-size: .8rem;
+    letter-spacing: 3px;
+    color: #aaa;
+  }
+  .score-box {
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+  }
+  .p1 .score-box { color: #f0f; }
+  .p2 .score-box { color: #0ff; }
+  canvas {
+    border: 2px solid #333;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .p1 canvas { border-color: #f0f; box-shadow: 0 0 16px #f0f5; }
+  .p2 canvas { border-color: #0ff; box-shadow: 0 0 16px #0ff5; }
+  .next-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .next-label { font-size: .65rem; color: #666; letter-spacing: 2px; }
+  .power-box {
+    font-size: .65rem;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    min-width: 90px;
+    text-align: center;
+    height: 22px;
+    line-height: 16px;
+  }
+  .p1 .power-box { background: #2a002a; border: 1px solid #f0f8; color: #f9f; }
+  .p2 .power-box { background: #002a2a; border: 1px solid #0ff8; color: #9ff; }
+  #middle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-width: 120px;
+  }
+  #round-info {
+    text-align: center;
+    font-size: .75rem;
+    color: #888;
+    letter-spacing: 2px;
+  }
+  #wins-display {
+    display: flex;
+    gap: 8px;
+    font-size: 1.5rem;
+  }
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: #0009;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    z-index: 10;
+  }
+  #overlay h2 {
+    font-size: 2rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+  #overlay p { color: #aaa; font-size: .85rem; letter-spacing: 1px; text-align: center; line-height: 1.8; }
+  #startBtn {
+    padding: 12px 36px;
+    font-size: 1rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: transparent;
+    border: 2px solid #f0f;
+    color: #f0f;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .2s;
+  }
+  #startBtn:hover { background: #f0f2; box-shadow: 0 0 20px #f0f; }
+  .shake { animation: sh .15s ease; }
+  @keyframes sh {
+    0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)}
+  }
+  #keys-info { font-size:.65rem; color:#555; text-align:center; line-height:1.9; letter-spacing:1px; }
+  #speed-bar-wrap { width: 80px; }
+  #speed-label { font-size:.6rem; color:#666; letter-spacing:2px; text-align:center; margin-bottom:2px; }
+  #speed-bar-bg { background:#111; border:1px solid #333; border-radius:4px; height:8px; }
+  #speed-bar { height:8px; border-radius:4px; background:linear-gradient(90deg,#0f0,#ff0,#f00); width:10%; transition:width .3s; }
+</style>
+</head>
+<body>
+<h1>Block Blitz</h1>
+<div id="subtitle">SABOTAGE PUZZLE</div>
+
+<div id="arena">
+  <!-- P1 -->
+  <div class="player-wrap p1">
+    <div class="player-label">◀ PLAYER 1</div>
+    <div class="score-box">SCORE: <span id="s1">0</span></div>
+    <div style="display:flex;gap:8px;align-items:flex-start">
+      <canvas id="c1" width="200" height="400"></canvas>
+      <div class="next-box">
+        <div class="next-label">NEXT</div>
+        <canvas id="n1" width="80" height="80"></canvas>
+        <div class="next-label" style="margin-top:8px">POWER</div>
+        <div class="power-box" id="pw1">—</div>
+        <div class="next-label" style="margin-top:4px;font-size:.55rem">Q=USE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle -->
+  <div id="middle">
+    <div id="round-info">ROUND <span id="rnd">1</span> / 3</div>
+    <div id="wins-display">
+      <span id="w1" style="color:#f0f">●</span>
+      <span style="color:#555">VS</span>
+      <span id="w2" style="color:#0ff">●</span>
+    </div>
+    <div id="speed-bar-wrap">
+      <div id="speed-label">SPEED</div>
+      <div id="speed-bar-bg"><div id="speed-bar"></div></div>
+    </div>
+    <div id="keys-info">
+      P1: A/D move<br>S drop<br>W rotate<br>Q power<br><br>
+      P2: ←/→ move<br>↓ drop<br>↑ rotate<br>M power
+    </div>
+  </div>
+
+  <!-- P2 -->
+  <div class="player-wrap p2">
+    <div class="player-label">PLAYER 2 ▶</div>
+    <div class="score-box">SCORE: <span id="s2">0</span></div>
+    <div style="display:flex;gap:8px;align-items:flex-start">
+      <div class="next-box">
+        <div class="next-label">NEXT</div>
+        <canvas id="n2" width="80" height="80"></canvas>
+        <div class="next-label" style="margin-top:8px">POWER</div>
+        <div class="power-box" id="pw2">—</div>
+        <div class="next-label" style="margin-top:4px;font-size:.55rem">M=USE</div>
+      </div>
+      <canvas id="c2" width="200" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <h2 style="background:linear-gradient(90deg,#f0f,#0ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Block Blitz</h2>
+  <p>
+    Clear lines → send JUNK to opponent!<br>
+    Grab power-ups to cause chaos.<br>
+    Best of 3 rounds wins!
+  </p>
+  <p style="font-size:.7rem;color:#666">
+    P1: A/D=Move  W=Rotate  S=Soft Drop  Q=Power<br>
+    P2: ←/→=Move  ↑=Rotate  ↓=Soft Drop  M=Power
+  </p>
+  <button id="startBtn">START GAME</button>
+</div>
+
+<script>
+const COLS=10,ROWS=20,SZ=20;
+const COLORS=['#000','#f0f','#0ff','#ff0','#f80','#0f8','#08f','#f44'];
+const PIECES=[
+  [[1,1,1,1]],
+  [[1,1],[1,1]],
+  [[0,1,0],[1,1,1]],
+  [[1,0,0],[1,1,1]],
+  [[0,0,1],[1,1,1]],
+  [[0,1,1],[1,1,0]],
+  [[1,1,0],[0,1,1]]
+];
+const POWERS=['JUNK×2','FLIP','SPEED↑','SCRAMBLE','CLEAR'];
+const POWER_COLORS=['#f44','#fa0','#0f8','#f0f','#0ff'];
+
+let games=[], round=1, wins=[0,0], rafId, running=false;
+
+function newBoard(){return Array.from({length:ROWS},()=>Array(COLS).fill(0));}
+
+function randPiece(){
+  const i=Math.floor(Math.random()*PIECES.length);
+  const shape=PIECES[i].map(r=>[...r]);
+  return {shape, color:i+1, x:Math.floor((COLS-shape[0].length)/2), y:0};
+}
+
+function rotate(shape){
+  const R=shape[0].length, C=shape.length;
+  const out=Array.from({length:R},()=>Array(C).fill(0));
+  for(let r=0;r<C;r++) for(let c=0;c<R;c++) out[c][C-1-r]=shape[r][c];
+  return out;
+}
+
+function valid(board,piece,dx=0,dy=0,shape=null){
+  const sh=shape||piece.shape, nx=piece.x+dx, ny=piece.y+dy;
+  for(let r=0;r<sh.length;r++) for(let c=0;c<sh[r].length;c++){
+    if(!sh[r][c]) continue;
+    const x=nx+c, y=ny+r;
+    if(x<0||x>=COLS||y>=ROWS) return false;
+    if(y>=0&&board[y][x]) return false;
+  }
+  return true;
+}
+
+function place(g){
+  const {board,cur}=g;
+  cur.shape.forEach((row,r)=>row.forEach((v,c)=>{
+    if(v&&cur.y+r>=0) board[cur.y+r][cur.x+c]=cur.color;
+  }));
+  // check lines
+  let cleared=0;
+  for(let r=ROWS-1;r>=0;r--){
+    if(board[r].every(v=>v)){
+      board.splice(r,1);
+      board.unshift(Array(COLS).fill(0));
+      cleared++; r++;
+    }
+  }
+  if(cleared>0){
+    g.score+=cleared*cleared*100;
+    // send junk
+    const junk=cleared>1?cleared:1;
+    const other=games[1-g.idx];
+    for(let j=0;j<junk;j++){
+      const row=Array(COLS).fill(8);
+      row[Math.floor(Math.random()*COLS)]=0;
+      other.board.shift();
+      other.board.push(row);
+    }
+    shakeCanvas(other.idx);
+  }
+  // spawn next
+  g.cur=g.next;
+  g.next=randPiece();
+  // maybe power
+  if(Math.random()<0.15&&!g.power){
+    const pi=Math.floor(Math.random()*POWERS.length);
+    g.power={name:POWERS[pi],color:POWER_COLORS[pi]};
+  }
+  if(!valid(g.board,g.cur)) endRound(g.idx);
+}
+
+function dropInterval(g){
+  const base=800, min=150;
+  return Math.max(min, base - g.score/10);
+}
+
+function initGame(){
+  games=[];
+  const cvs=[document.getElementById('c1'),document.getElementById('c2')];
+  const ncs=[document.getElementById('n1'),document.getElementById('n2')];
+  for(let i=0;i<2;i++){
+    games.push({
+      idx:i, board:newBoard(), cur:randPiece(), next:randPiece(),
+      score:0, power:null, canvas:cvs[i], ncanvas:ncs[i],
+      ctx:cvs[i].getContext('2d'), nctx:ncs[i].getContext('2d'),
+      lastDrop:0, dropDelay:800, alive:true
+    });
+  }
+}
+
+function shakeCanvas(idx){
+  const c=games[idx].canvas;
+  c.classList.remove('shake');
+  void c.offsetWidth;
+  c.classList.add('shake');
+}
+
+function usePower(gi){
+  const g=games[gi], other=games[1-gi];
+  if(!g.power) return;
+  const n=g.power.name;
+  if(n==='JUNK×2'){
+    for(let j=0;j<4;j++){
+      const row=Array(COLS).fill(8);
+      row[Math.floor(Math.random()*COLS)]=0;
+      other.board.shift(); other.board.push(row);
+    }
+    shakeCanvas(1-gi);
+  } else if(n==='FLIP'){
+    other.board.reverse();
+    shakeCanvas(1-gi);
+  } else if(n==='SPEED↑'){
+    other.dropDelay=Math.max(80,other.dropDelay-200);
+  } else if(n==='SCRAMBLE'){
+    for(let r=0;r<ROWS;r++) other.board[r].sort(()=>Math.random()-.5);
+    shakeCanvas(1-gi);
+  } else if(n==='CLEAR'){
+    // clear bottom 4 rows for self
+    for(let r=ROWS-4;r<ROWS;r++) g.board[r].fill(0);
+  }
+  g.power=null;
+}
+
+function drawBoard(g){
+  const {ctx,board,cur}=g;
+  ctx.fillStyle='#0a0a1a'; ctx.fillRect(0,0,COLS*SZ,ROWS*SZ);
+  // grid
+  ctx.strokeStyle='#151525';
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    ctx.strokeRect(c*SZ,r*SZ,SZ,SZ);
+  }
+  // ghost
+  let gy=cur.y;
+  while(valid(board,cur,0,gy-cur.y+1)) gy++;
+  ctx.globalAlpha=0.2;
+  cur.shape.forEach((row,r)=>row.forEach((v,c)=>{
+    if(v){ ctx.fillStyle=COLORS[cur.color]; ctx.fillRect((cur.x+c)*SZ,(gy+r)*SZ,SZ-1,SZ-1); }
+  }));
+  ctx.globalAlpha=1;
+  // board
+  board.forEach((row,r)=>row.forEach((v,c)=>{
+    if(v){
+      ctx.fillStyle=COLORS[v];
+      ctx.fillRect(c*SZ,r*SZ,SZ-1,SZ-1);
+      ctx.fillStyle='#fff3';
+      ctx.fillRect(c*SZ,r*SZ,SZ-1,3);
+    }
+  }));
+  // current piece
+  cur.shape.forEach((row,r)=>row.forEach((v,c)=>{
+    if(v){
+      ctx.fillStyle=COLORS[cur.color];
+      ctx.fillRect((cur.x+c)*SZ,(cur.y+r)*SZ,SZ-1,SZ-1);
+      ctx.fillStyle='#fff5';
+      ctx.fillRect((cur.x+c)*SZ,(cur.y+r)*SZ,SZ-1,3);
+    }
+  }));
+}
+
+function drawNext(g){
+  const {nctx,next}=g;
+  nctx.fillStyle='#0a0a1a'; nctx.fillRect(0,0,80,80);
+  const ox=Math.floor((4-next.shape[0].length)/2)*16+4;
+  const oy=Math.floor((4-next.shape.length)/2)*16+4;
+  next.shape.forEach((row,r)=>row.forEach((v,c)=>{
+    if(v){
+      nctx.fillStyle=COLORS[next.color];
+      nctx.fillRect(ox+c*16,oy+r*16,15,15);
+    }
+  }));
+}
+
+function updateUI(){
+  document.getElementById('s1').textContent=games[0].score;
+  document.getElementById('s2').textContent=games[1].score;
+  const pws=[document.getElementById('pw1'),document.getElementById('pw2')];
+  games.forEach((g,i)=>{
+    pws[i].textContent=g.power?g.power.name:'—';
+    pws[i].style.borderColor=g.power?g.power.color:'#333';
+    pws[i].style.color=g.power?g.power.color:'#555';
+  });
+  // speed bar
+  const maxScore=Math.max(games[0].score,games[1].score);
+  const pct=Math.min(100,maxScore/30);
+  document.getElementById('speed-bar').style.width=pct+'%';
+}
+
+function loop(ts){
+  if(!running) return;
+  games.forEach(g=>{
+    if(!g.alive) return;
+    g.dropDelay=dropInterval(g);
+    if(ts-g.lastDrop>g.dropDelay){
+      if(valid(g.board,g.cur,0,1)) g.cur.y++;
+      else place(g);
+      g.lastDrop=ts;
+    }
+    drawBoard(g);
+    drawNext(g);
+  });
+  updateUI();
+  rafId=requestAnimationFrame(loop);
+}
+
+function endRound(loserIdx){
+  running=false;
+  cancelAnimationFrame(rafId);
+  const winner=1-loserIdx;
+  wins[winner]++;
+  updateWinsDisplay();
+  document.getElementById('rnd').textContent=round;
+  const overlay=document.getElementById('overlay');
+  const btn=document.getElementById('startBtn');
+  const titles=['',''];
+  overlay.querySelector('h2').textContent=`P${winner+1} WINS ROUND!`;
+  overlay.querySelector('h2').style.background=winner===0?'#f0f':'#0ff';
+  overlay.querySelector('h2').style.webkitBackgroundClip='unset';
+  overlay.querySelector('h2').style.webkitTextFillColor=winner===0?'#f0f':'#0ff';
+  if(wins[0]>=2||wins[1]>=2){
+    overlay.querySelector('h2').textContent=`P${winner+1} WINS THE MATCH!`;
+    overlay.querySelectorAll('p')[0].textContent='🎉 Congratulations!';
+    btn.textContent='PLAY AGAIN';
+    btn.onclick=()=>{wins=[0,0];round=1;updateWinsDisplay();startRound();};
+  } else {
+    round++;
+    document.getElementById('rnd').textContent=round;
+    overlay.querySelectorAll('p')[0].textContent=`Round ${round} coming up!`;
+    btn.textContent='NEXT ROUND';
+    btn.onclick=startRound;
+  }
+  overlay.style.display='flex';
+}
+
+function updateWinsDisplay(){
+  const dots=[['●','○'],['●','○']];
+  document.getElementById('w1').textContent=wins[0]>=1?(wins[0]>=2?'●●':'●○'):'○○';
+  document.getElementById('w2').textContent=wins[1]>=1?(wins[1]>=2?'●●':'●○'):'○○';
+}
+
+function startRound(){
+  document.getElementById('overlay').style.display='none';
+  initGame();
+  running=true;
+  rafId=requestAnimationFrame(loop);
+}
+
+// Controls
+const keys={};
+document.addEventListener('keydown',e=>{
+  if(!running) return;
+  const k=e.key;
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k)) e.preventDefault();
+  if(keys[k]) return;
+  keys[k]=true;
+  const g0=games[0],g1=games[1];
+  // P1
+  if(k==='a'||k==='A'){ if(valid(g0.board,g0.cur,-1,0)) g0.cur.x--; }
+  if(k==='d'||k==='D'){ if(valid(g0.board,g0.cur,1,0)) g0.cur.x++; }
+  if(k==='s'||k==='S'){ if(valid(g0.board,g0.cur,0,1)) g0.cur.y++; else place(g0); }
+  if(k==='w'||k==='W'){
+    const r=rotate(g0.cur.shape);
+    if(valid(g0.board,g0.cur,0,0,r)) g0.cur.shape=r;
+  }
+  if(k==='q'||k==='Q') usePower(0);
+  // P2
+  if(k==='ArrowLeft'){ if(valid(g1.board,g1.cur,-1,0)) g1.cur.x--; }
+  if(k==='ArrowRight'){ if(valid(g1.board,g1.cur,1,0)) g1.cur.x++; }
+  if(k==='ArrowDown'){ if(valid(g1.board,g1.cur,0,1)) g1.cur.y++; else place(g1); }
+  if(k==='ArrowUp'){
+    const r=rotate(g1.cur.shape);
+    if(valid(g1.board,g1.cur,0,0,r)) g1.cur.shape=r;
+  }
+  if(k==='m'||k==='M') usePower(1);
+});
+document.addEventListener('keyup',e=>{ keys[e.key]=false; });
+
+// Init overlay
+document.getElementById('startBtn').onclick=startRound;
+updateWinsDisplay();
+</script>
+</body>`
+</html>
